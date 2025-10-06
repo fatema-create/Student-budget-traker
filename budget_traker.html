@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Student Budget Tracker</title>
+  <style>
+    body { font-family: Arial; margin: 20px; background: #f9f9f9; }
+    h1, h2 { text-align: center; color: #333; }
+    input, select, button { padding: 5px; margin: 5px; }
+    button { cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    th { background-color: #eee; }
+    .income { color: green; }
+    .expense { color: red; }
+    #container { max-width: 800px; margin: auto; }
+  </style>
+</head>
+<body>
+<div id="container">
+  <h1>Student Budget Tracker</h1>
+
+  <!-- Input Fields -->
+  <div>
+    <input type="date" id="date" />
+    <input type="text" id="category" placeholder="Category" />
+    <select id="type">
+      <option value="Income">Income</option>
+      <option value="Expense">Expense</option>
+    </select>
+    <input type="number" id="amount" placeholder="Amount" />
+    <button onclick="addTransaction()">Add</button>
+  </div>
+
+  <!-- Summary -->
+  <h2>Summary</h2>
+  <p>Total Income: <span id="totalIncome">0</span></p>
+  <p>Total Expense: <span id="totalExpense">0</span></p>
+  <p>Balance: <span id="balance">0</span></p>
+
+  <!-- Transactions Table -->
+  <h2>Transactions</h2>
+  <table id="transactions">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Category</th>
+        <th>Type</th>
+        <th>Amount</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- Summary by Category -->
+  <h2>Summary by Category</h2>
+  <table id="summary">
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Total Expense</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<script>
+  // Initialize transactions array
+  let transactions = [];
+
+  // Sample transactions for first-time users
+  const sampleTransactions = [
+    {date: '2025-09-24', category: 'Pocket Money', type: 'Income', amount: 1000},
+    {date: '2025-09-24', category: 'Food', type: 'Expense', amount: 250},
+    {date: '2025-09-25', category: 'Transport', type: 'Expense', amount: 120},
+    {date: '2025-09-25', category: 'Books', type: 'Expense', amount: 300}
+  ];
+
+  // Load transactions from localStorage or use sample transactions
+  if (localStorage.getItem('transactions')) {
+    transactions = JSON.parse(localStorage.getItem('transactions'));
+  } else {
+    transactions = sampleTransactions;
+    localStorage.setItem('transactions', JSON.stringify(transactions));
+  }
+
+  // Add a new transaction
+  function addTransaction() {
+    const date = document.getElementById('date').value;
+    const category = document.getElementById('category').value.trim();
+    const type = document.getElementById('type').value;
+    const amount = parseFloat(document.getElementById('amount').value);
+
+    if (!date || !category || !amount) {
+      alert('Please fill all fields');
+      return;
+    }
+
+    const transaction = { date, category, type, amount };
+    transactions.push(transaction);
+
+    // Save to localStorage
+    localStorage.setItem('transactions', JSON.stringify(transactions));
+
+    updateTransactions();
+    updateBalance();
+    updateSummary();
+
+    // Clear input fields
+    document.getElementById('date').value = '';
+    document.getElementById('category').value = '';
+    document.getElementById('amount').value = '';
+  }
+
+  // Display transactions in table
+  function updateTransactions() {
+    const tbody = document.getElementById('transactions').querySelector('tbody');
+    tbody.innerHTML = '';
+    transactions.forEach(tr => {
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>${tr.date}</td>
+                       <td>${tr.category}</td>
+                       <td class="${tr.type.toLowerCase()}">${tr.type}</td>
+                       <td>${tr.amount}</td>`;
+      tbody.appendChild(row);
+    });
+  }
+
+  // Update totals and balance
+  function updateBalance() {
+    let income = 0;
+    let expense = 0;
+    transactions.forEach(tr => {
+      if (tr.type === 'Income') income += tr.amount;
+      else expense += tr.amount;
+    });
+    document.getElementById('totalIncome').innerText = income;
+    document.getElementById('totalExpense').innerText = expense;
+    document.getElementById('balance').innerText = income - expense;
+  }
+
+  // Summary by category (expenses only)
+  function updateSummary() {
+    const summary = {};
+    transactions.forEach(tr => {
+      if (tr.type === 'Expense') {
+        if (!summary[tr.category]) summary[tr.category] = 0;
+        summary[tr.category] += tr.amount;
+      }
+    });
+
+    const tbody = document.getElementById('summary').querySelector('tbody');
+    tbody.innerHTML = '';
+    for (const cat in summary) {
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>${cat}</td><td>${summary[cat]}</td>`;
+      tbody.appendChild(row);
+    }
+  }
+
+  // Initialize tables on page load
+  updateTransactions();
+  updateBalance();
+  updateSummary();
+</script>
+
+</body>
+</html>
